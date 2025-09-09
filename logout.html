@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logout</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 50px;
+      background-color: #f5f5f5;
+    }
+    .container {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      display: inline-block;
+      box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+    }
+    button {
+      padding: 10px 20px;
+      margin: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    button:hover {
+      transform: scale(1.05);
+    }
+    .yes {
+      background-color: #ff4d4d;
+      color: white;
+    }
+    .yes:hover { background-color: #e60000; }
+    .no {
+      background-color: #4CAF50;
+      color: white;
+    }
+    .no:hover { background-color: #357a38; }
+
+    /* Popup styles */
+    .popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      background: white;
+      padding: 20px 30px;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.4s ease;
+      font-size: 18px;
+      z-index: 1000;
+    }
+    .popup.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .popup.success { border-left: 6px solid #4CAF50; }
+    .popup.error { border-left: 6px solid #ff4d4d; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2>Are you sure you want to logout?</h2>
+    <button class="yes" id="logoutYes">Yes</button>
+    <button class="no" id="logoutNo">No</button>
+  </div>
+
+  <div id="popup" class="popup"></div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    // Supabase project details
+    const supabaseUrl = "https://jhampjmcaqunvpzcberm.supabase.co";
+    const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpoYW1wam1jYXF1bnZwemNiZXJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY4MjM2MTIsImV4cCI6MjA3MjM5OTYxMn0.onGUpVdpDiVo9BIDlK3FHeIXfTTzL2AlKODp0qUXAq0"; // Replace with your anon key
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const popup = document.getElementById("popup");
+
+    function showPopup(message, type) {
+      popup.textContent = message;
+      popup.className = `popup show ${type}`;
+      setTimeout(() => {
+        popup.classList.remove("show");
+      }, 2000);
+    }
+
+    document.getElementById("logoutYes").addEventListener("click", async () => {
+      try {
+        const { error } = await supabase.auth.signOut();
+        if (error) throw error;
+
+        showPopup("✅ You have successfully logged out!", "success");
+        setTimeout(() => {
+          window.location.href = "homepage.html";
+        }, 2000);
+      } catch (err) {
+        console.error("Logout error:", err);
+        showPopup("❌ Logout failed. Try again.", "error");
+      }
+    });
+
+    document.getElementById("logoutNo").addEventListener("click", () => {
+      window.location.href = "dashboard.html";
+    });
+  </script>
+</body>
+</html>

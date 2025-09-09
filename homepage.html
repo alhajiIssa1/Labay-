@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Labay-F-Pay</title>
+  <style>
+    :root {
+      --dark-green: #003300;
+      --butter-yellow: #ffc93c;
+      --white: #ffffff;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: var(--dark-green);
+      color: var(--white);
+    }
+
+    /* Header & Navigation */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px;
+      background-color: #ffcc66;
+      border-bottom: 3px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .logo {
+      font-size: 24px;
+      font-weight: bold;
+      color: green;
+    }
+
+    .logo small {
+      display: block;
+      font-size: 12px;
+      color: green;
+    }
+
+    /* Hamburger menu */
+    .hamburger-menu {
+      position: relative;
+    }
+
+    #menu-toggle {
+      display: none;
+    }
+
+    .menu-icon {
+      font-size: 24px;
+      cursor: pointer;
+      color: green;
+    }
+
+    nav.menu {
+      display: none;
+      position: absolute;
+      top: 60px;
+      right: 0;
+      background-color: #ffcc66;
+      width: 200px;
+      border-radius: 5px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+      z-index: 999;
+    }
+
+    nav.menu ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    nav.menu li {
+      border-bottom: 4px solid green ;
+    }
+
+    nav.menu li a {
+      display: block;
+      padding: 12px 16px;
+      color: var(--white);
+      text-decoration: none;
+    }
+
+    nav.menu li a:hover {
+      background-color: #005500;
+    }
+
+    #menu-toggle:checked + .menu-icon + .menu {
+      display: block;
+    }
+
+    /* Hero Section */
+    .hero {
+      text-align: center;
+      padding: 60px 20px;
+    }
+
+    .hero h1 {
+      font-size: 32px;
+      line-height: 1.3;
+      margin-bottom: 20px;
+    }
+
+    .hero p {
+      font-size: 16px;
+      max-width: 500px;
+      margin: 0 auto 30px;
+      line-height: 1.6;
+      color: #dddddd;
+    }
+
+    .cta-button {
+      background-color: var(--butter-yellow);
+      color: var(--dark-green);
+      padding: 14px 24px;
+      border: none;
+      border-radius: 30px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .cta-button:hover {
+      background-color: #ffd75e;
+    }
+
+    @media (min-width: 768px) {
+      .menu {
+        display: flex !important;
+        position: static;
+        background: none;
+        box-shadow: none;
+      }
+
+      nav.menu ul {
+        display: flex;
+        gap: 20px;
+      }
+
+      nav.menu li {
+        border: none;
+      }
+
+      .menu-icon {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      Labay-F-Pay 
+      <small>__Earn It, Get Paid </small>
+    </div>
+
+    <div class="hamburger-menu">
+      <input type="checkbox" id="menu-toggle"/>
+      <label for="menu-toggle" class="menu-icon">&#9776; MENU</label>
+      <nav class="menu">
+        <ul>
+          <li><a 
+          
+          <li><a href="about2.html">ℹ️ About</a></li>
+          <li><a href="contact2.html">📞 Contact</a></li>
+          <li><a href="faqs2.html"> ❓ FAQs</a></li>
+          <li><a href="login.html">🗝️ Log-In</a></li>
+          <li><a href="signup.html">✍️ Sign-Up</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Hero Section -->
+  <div class="hero">
+    <h1> Effortless Promotion
+    <br>Instant Payout<br>Your Link_Your Pay</h1>
+    <p>Enjoy free access to premium digital products, track your performance in real time, and receive fast, stress-free payouts.</p>  
+    <a href="signup.html" class="cta-button">Begin Today – Affiliate
+    </a>
+  </div>
+
+<script>
+  (function() {
+    const menuToggle = document.getElementById('menu-toggle');
+    const hamburgerMenu = document.querySelector('.hamburger-menu');
+    const navMenu = document.querySelector('nav.menu');
+
+    if (!menuToggle || !hamburgerMenu || !navMenu) return;
+
+    // Close when clicking outside the hamburger area
+    document.addEventListener('click', function(event) {
+      // If click is inside the hamburger menu (icon or nav), do nothing
+      if (hamburgerMenu.contains(event.target)) return;
+
+      // Otherwise, uncheck to close the menu (if open)
+      if (menuToggle.checked) {
+        menuToggle.checked = false;
+      }
+    });
+
+    // Close when any link inside the menu is clicked
+    navMenu.querySelectorAll('a').forEach(function(link) {
+      link.addEventListener('click', function() {
+        if (menuToggle.checked) menuToggle.checked = false;
+      });
+    });
+
+    // Close with Escape key for accessibility
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && menuToggle.checked) {
+        menuToggle.checked = false;
+      }
+    });
+  })();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Withdraw - Labay-F-Pay</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+    header { background: darkgreen; color: white; padding: 20px; text-align: center; font-size: 1.2em; font-weight: bold; }
+    .container { padding: 20px; max-width: 500px; margin: auto; }
+    .card { background: white; padding: 20px; margin: 10px 0; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    label { display: block; margin-bottom: 6px; font-weight: bold; }
+    input { width: 100%; padding: 10px; margin-bottom: 15px; border-radius: 6px; border: 1px solid #ccc; font-size: 16px; }
+    input:focus { outline: 2px solid darkgreen; }
+    input[readonly] { background: #e0e0e0; }
+    button { background: darkgreen; color: white; padding: 10px; border: none; border-radius: 6px; cursor: pointer; width: 100%; font-size: 16px; }
+    button:hover { background: #045d04; }
+    .msg { text-align: center; margin-top: 15px; font-weight: bold; }
+    .msg.success { color: green; }
+    .msg.error { color: red; }
+
+    /* Back Button */
+    .back-container {
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 20px;
+    }
+
+    .back-link {
+      display: inline-block;
+      padding: 12px 40px;
+      background-color: #004d26;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 50px;
+      font-weight: bold;
+      font-size: 14px;
+      transition: background-color 0.3s ease;
+    }
+
+    .back-link:hover {
+      background-color: #006633;
+    }
+  </style>
+</head>
+<body>
+    
+  <header>Withdraw Funds</header>
+
+  <!-- Back button placed directly under header -->
+  <div class="back-container">
+    <a href="dashboard.html" class="back-link">⬅ Go Back to Your Dashboard</a>
+  </div>
+   
+  <div class="container">
+    <div class="card">
+      <label>User Name</label>
+      <input type="text" id="userName" readonly>
+
+      <label>Phone Number</label>
+      <input type="text" id="phoneNumber" readonly>
+
+      <label>Amount to Withdraw</label>
+      <input type="number" id="withdrawAmount" placeholder="Enter Amount" min="1" required>
+
+      <button type="button" onclick="submitWithdraw()">Submit Withdraw Request</button>
+      <p class="msg" id="msg"></p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://jhampjmcaqunvpzcberm.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpoYW1wam1jYXF1bnZwemNiZXJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY4MjM2MTIsImV4cCI6MjA3MjM5OTYxMn0.onGUpVdpDiVo9BIDlK3FHeIXfTTzL2AlKODp0qUXAq0";
+
+    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let currentUserId = null;
+    let currentUserEarnings = 0;
+
+    async function checkUser() {
+      const { data: { session }, error } = await supabase.auth.getSession();
+      if (!session || error) {
+        window.location.href = "login.html";
+        return;
+      }
+
+      currentUserId = session.user.id;
+
+      const { data: user, error: userError } = await supabase
+        .from("users")
+        .select("name, phone, totalEarnings")
+        .eq("id", currentUserId)
+        .single();
+
+      const msgEl = document.getElementById("msg");
+      if (userError || !user) {
+        msgEl.innerText = "❌ Error fetching user info.";
+        msgEl.className = "msg error";
+      } else {
+        document.getElementById("userName").value = user.name || "";
+        document.getElementById("phoneNumber").value = user.phone || "";
+        currentUserEarnings = Number(user.totalEarnings) || 0;
+      }
+    }
+
+    async function submitWithdraw() {
+      const amountInput = document.getElementById("withdrawAmount");
+      const amount = Number(amountInput.value);
+      const msgEl = document.getElementById("msg");
+
+      if (!amount || amount <= 0) {
+        msgEl.innerText = "Enter a valid amount.";
+        msgEl.className = "msg error";
+        return;
+      }
+
+      if (amount > currentUserEarnings) {
+        msgEl.innerText = `❌ Cannot withdraw more than your total earnings (${currentUserEarnings}).`;
+        msgEl.className = "msg error";
+        return;
+      }
+
+      const name = document.getElementById("userName").value;
+      const phone = document.getElementById("phoneNumber").value;
+
+      try {
+        const { error } = await supabase.from("withdrawals").insert([{
+          user_id: currentUserId,
+          name: name,
+          phone: phone,
+          amount: amount,
+          status: "Pending",
+          timestamp: new Date().toISOString()
+        }]);
+        if (error) throw error;
+
+        const { error: updateError } = await supabase
+          .from("users")
+          .update({ totalEarnings: currentUserEarnings - amount })
+          .eq("id", currentUserId);
+        if (updateError) throw updateError;
+
+        currentUserEarnings -= amount;
+        amountInput.value = "";
+
+        localStorage.setItem("updatedEarnings", currentUserEarnings);
+
+        alert(`✅ You have successfully withdrawn ${amount}.`);
+
+        msgEl.innerText = "Withdraw request submitted!";
+        msgEl.className = "msg success";
+
+      } catch (err) {
+        console.error(err);
+        msgEl.innerText = "❌ Error: " + err.message;
+        msgEl.className = "msg error";
+      }
+    }
+
+    checkUser();
+  </script>
+</body>
+</html>

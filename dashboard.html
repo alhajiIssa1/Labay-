@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Dashboard - Labay-F-Pay</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+    header {
+      background: darkgreen;
+      color: white;
+      padding: 15px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+    }
+    .logo { font-size: 1.3em; font-weight: bold; flex: 1; text-align: center; }
+    .hamburger { font-size: 26px; cursor: pointer; background: none; border: none; color: white; }
+    .user-icon { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; border: 2px solid #fff; }
+    .user-icon img { width: 100%; height: 100%; object-fit: cover; }
+    .hamburger-menu {
+      position: absolute; top: 60px; left: 10px; width: 200px;
+      background: #fff; border: 1px solid #ddd; border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      display: none; opacity: 0; transform: translateY(-10px);
+      transition: opacity 0.3s ease, transform 0.3s ease; z-index: 1000;
+    }
+    .hamburger-menu.show { display: block; opacity: 1; transform: translateY(0); }
+    .hamburger-menu ul { list-style: none; margin: 0; padding: 0; }
+    .hamburger-menu ul li { padding: 10px 20px; transition: background-color 0.2s; }
+    .hamburger-menu ul li:hover { background-color: #f9db6d; }
+    .hamburger-menu ul li a { text-decoration: none; color: #1b4332; display: block; }
+    .container { padding: 20px; max-width: 600px; margin: auto; }
+    h2 { color: darkgreen; text-align: center; }
+    .card {
+      background: white; padding: 20px; margin: 10px 0;
+      border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .value { font-size: 22px; font-weight: bold; color: #333; }
+    .logout, .withdraw {
+      color: white; padding: 10px; border: none; border-radius: 6px;
+      cursor: pointer; width: 100%; margin-top: 10px;
+    }
+    .logout { background: #ffcc66; }
+    .withdraw { background: green; }
+  </style>
+</head>
+<body>
+  <header>
+    <button class="hamburger" onclick="toggleHamburger()">☰</button>
+    <div class="logo">Labay-F-Pay</div>
+    <div class="user-icon">
+      <img src="https://via.placeholder.com/150" alt="User Profile" id="profileImage">
+    </div>
+
+    <div class="hamburger-menu" id="hamburgerMenu">
+      <ul>
+        <li><a href="dashboard.html" onclick="closeHamburger()">🏠 Home</a></li>
+        <li><a href="myAccount.html" onclick="closeHamburger()">👤 My Account</a></li>
+        <li><a href="faqs.html" onclick="closeHamburger()">❓ FAQs</a></li>
+        <li><a href="promote products.html" onclick="closeHamburger()">📢 Promote Products</a></li>
+        <li><a href="about.html" onclick="closeHamburger()">ℹ️ About</a></li>
+        <li><a href="contact.html" onclick="closeHamburger()">📞 Contact</a></li>
+        <li><a href="withdraw.html" onclick="closeHamburger()">💸 Withdraw-Now</a></li>
+        <li><a href="#" onclick="logout()">📱 Logout</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <div id="welcomeSection" style="background:#f9db6d; color:#1b4332; text-align:center; padding:10px; font-weight:bold;">
+    Welcome to your dashboard, <span id="usernameDisplay">User</span>
+  </div>
+
+  <header id="welcome">Welcome to Labay-F-Pay</header>
+  <div class="container">
+    <div class="card">
+      <p>Total Earnings</p>
+      <p class="value" id="totalEarnings"></p>
+    </div>
+    <div class="card">
+      <p>Today Earnings</p>
+      <p class="value" id="todayEarnings">0</p>
+    </div>
+    <div class="card">
+      <p>Total Sales</p>
+      <p class="value" id="totalSales">0</p>
+    </div>
+    <button class="withdraw" onclick="window.location.href='withdraw.html'">Withdraw Funds</button>
+    <button class="logout" onclick="logout()">Logout</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://jhampjmcaqunvpzcberm.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpoYW1wam1jYXF1bnZwemNiZXJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY4MjM2MTIsImV4cCI6MjA3MjM5OTYxMn0.onGUpVdpDiVo9BIDlK3FHeIXfTTzL2AlKODp0qUXAq0";
+
+    const { createClient } = supabase;
+    const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function loadUserDashboard() {
+      const { data: { session }, error } = await supabaseClient.auth.getSession();
+      if (!session) { window.location.href = "login.html"; return; }
+      const user = session.user;
+
+      const { data, error: userError } = await supabaseClient
+        .from("users")
+        .select("name, totalEarnings, todayEarnings, totalSales, profileImage")
+        .eq("id", user.id)
+        .single();
+
+      if (userError) { console.error("Error fetching user:", userError); return; }
+
+      document.getElementById("welcome").innerText =
+        (data.name || "User") + ", Welcome to your Labay-F-Pay dashboard";
+      document.getElementById("usernameDisplay").innerText = data.name || "User";
+
+      // Check if localStorage has updated earnings from Withdraw page
+      const updatedEarnings = localStorage.getItem("updatedEarnings");
+      document.getElementById("totalEarnings").innerText = updatedEarnings !== null ? updatedEarnings : (data.totalEarnings || 0);
+
+      document.getElementById("todayEarnings").innerText = data.todayEarnings || 0;
+      document.getElementById("totalSales").innerText = data.totalSales || 0;
+      if (data.profileImage) { document.getElementById("profileImage").src = data.profileImage; }
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      window.location.href = "logout.html";
+    }
+
+    function toggleHamburger() {
+      const menu = document.getElementById('hamburgerMenu');
+      menu.classList.toggle('show');
+    }
+
+    function closeHamburger() {
+      document.getElementById('hamburgerMenu').classList.remove('show');
+    }
+
+    document.addEventListener('click', function(event) {
+      const menu = document.getElementById('hamburgerMenu');
+      const hamburgerIcon = document.querySelector('.hamburger');
+      if (menu.classList.contains('show') && !menu.contains(event.target) && !hamburgerIcon.contains(event.target)) {
+        menu.classList.remove('show');
+      }
+    });
+
+    loadUserDashboard();
+  </script>
+</body>
+</html>

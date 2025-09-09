@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  
+  <title>Affiliate Products</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f9f9f9; margin: 0; padding: 20px; }
+    h2 { text-align: center; }
+    .products, .link-box {
+      max-width: 500px; margin: 20px auto; background: white; padding: 20px;
+      border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .product { border-bottom: 1px solid #ddd; padding: 10px 0; }
+    .product:last-child { border-bottom: none; }
+    button { background: darkgreen; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; }
+    button:hover { background: #045d04; }
+    .link-box { display: none; text-align: center; }
+    input { width: 100%; padding: 8px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; }
+    .copy-btn { background: #ffcc66; color: black; margin-top: 10px; }
+    .copy-btn:hover { background: #e6b800; }
+    .msg { margin-top: 10px; font-weight: bold; color: green; display: none; }
+    
+    /* Back Button css*/
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 5px; /* space between link and form */
+  padding: 15px 50px;
+  background-color: #004d26; /* dark green */
+  color: #fff;
+  text-decoration: none;
+  border-radius: 5px;
+  font-weight: bold;
+  font-size: 14px;
+  transition: background-color 0.3s ease;
+  
+}
+
+.back-link:hover {
+  background-color: #006633; /* lighter green on hover */
+}
+    
+    
+    
+  </style>
+</head>
+<body>
+
+
+     <a href="dashboard.html" class="back-link">⬅ Go Back to Your Dashboard</a>
+      <h2>Affiliate Products</h2>
+<div class="products">
+  <div class="product" data-id="p1" data-name="Affiliate Marketing for Beginners" data-link="https://example.com/affiliate-beginners">
+    <h3>Affiliate Marketing for Beginners</h3>
+    <p>Cost: le150 | Commission: le50</p>
+    <button class="promote-btn">Promote Now</button>
+  </div>
+  <div class="product" data-id="p2" data-name="Forex Trading for Beginners" data-link="https://example.com/forex-beginners">
+    <h3>Forex Trading for Beginners</h3>
+    <p>Cost: le200 | Commission: le70</p>
+    <button class="promote-btn">Promote Now</button>
+  </div>
+</div>
+
+<div class="link-box">
+    
+    <button onclick="goBack()">⬅ Back to Products</button>
+  <h3>Your Promotion Link</h3>
+  <input type="text" id="promoLink" readonly>
+  <button class="copy-btn" onclick="copyLink()">Copy Link</button>
+  <br>
+  
+  <div class="msg" id="copyMsg">✅ Link copied!</div>
+</div>
+
+<script type="module">
+  import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+  const SUPABASE_URL = "https://jhampjmcaqunvpzcberm.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpoYW1wam1jYXF1bnZwemNiZXJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY4MjM2MTIsImV4cCI6MjA3MjM5OTYxMn0.onGUpVdpDiVo9BIDlK3FHeIXfTTzL2AlKODp0qUXAq0";
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const promoteBtns = document.querySelectorAll(".promote-btn");
+  const linkBox = document.querySelector(".link-box");
+  const promoLinkInput = document.getElementById("promoLink");
+  const productsDiv = document.querySelector(".products");
+  const copyMsg = document.getElementById("copyMsg");
+
+  let selectedProduct = {};
+  let currentUserId = null;
+
+  // Get current logged-in user
+  async function loadUser() {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) currentUserId = data.session.user.id;
+  }
+
+  loadUser();
+
+  // Track action in Supabase with optional user_id
+  async function trackAction(productId, productName, actionType) {
+    try {
+      const { error } = await supabase.from("promotion_clicks").insert([{
+        product_id: productId,
+        product_name: productName,
+        action: actionType,
+        user_id: currentUserId,
+        timestamp: new Date().toISOString()
+      }]);
+      if (error) console.error("Tracking error:", error.message);
+    } catch (err) {
+      console.error("Unexpected error:", err);
+    }
+  }
+
+  promoteBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const product = btn.closest(".product");
+      selectedProduct = {
+        name: product.dataset.name,
+        link: product.dataset.link,
+        id: product.dataset.id
+      };
+      productsDiv.style.display = "none";
+      linkBox.style.display = "block";
+      promoLinkInput.value = selectedProduct.link;
+
+      trackAction(selectedProduct.id, selectedProduct.name, "promote_clicked");
+    });
+  });
+
+  async function copyLink() {
+    promoLinkInput.select();
+    promoLinkInput.setSelectionRange(0, 99999);
+    document.execCommand("copy");
+
+    await trackAction(selectedProduct.id, selectedProduct.name, "link_copied");
+
+    copyMsg.style.display = "block";
+    setTimeout(() => copyMsg.style.display = "none", 2000);
+  }
+
+  function goBack() {
+    linkBox.style.display = "none";
+    productsDiv.style.display = "block";
+  }
+
+  window.copyLink = copyLink;
+  window.goBack = goBack;
+</script>
+
+</body>
+</html>

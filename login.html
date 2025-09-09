@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login | Labay-F-Pay</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f7f7f7;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .login-box {
+      background: #ffcc66;
+      padding: 30px 25px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      width: 90%;
+      max-width: 400px;
+      text-align: center;
+    }
+    h2 { margin-bottom: 20px; color: green; }
+    input {
+      width: 100%; padding: 10px; margin-bottom: 15px;
+      border: 1px solid #ccc; border-radius: 5px; font-size: 15px;
+    }
+    button {
+      width: 100%; padding: 10px;
+      background-color: green; color: white;
+      font-size: 16px; font-weight: bold;
+      border: none; border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover { background-color: #084dbd; }
+    .message { margin-top: 15px; font-weight: bold; display: none; }
+    .message.success { color: green; }
+    .message.error { color: red; }
+    .signup-link { margin-top: 20px; font-size: 14px; }
+    .signup-link a { color: green; text-decoration: underline; }
+    .signup-link a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <div class="login-box">
+    <h2>Login to Your Account</h2>
+    <form id="loginForm">
+      <input type="email" id="email" placeholder="Email" required />
+      <input type="password" id="password" placeholder="Password" required minlength="6" />
+      <button type="submit">Login</button>
+    </form>
+    <div class="message success" id="successMsg"></div>
+    <div class="message error" id="errorMsg"></div>
+    <div class="signup-link">
+      Don't have an account? <a href="signup.html">Sign up here</a>
+    </div>
+  </div>
+
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+  <script>
+    // ✅ Supabase project details
+    const { createClient } = supabase;
+    const supabaseClient = createClient(
+      "https://jhampjmcaqunvpzcberm.supabase.co",
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpoYW1wam1jYXF1bnZwemNiZXJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY4MjM2MTIsImV4cCI6MjA3MjM5OTYxMn0.onGUpVdpDiVo9BIDlK3FHeIXfTTzL2AlKODp0qUXAq0"
+    );
+
+    const loginForm = document.getElementById('loginForm');
+    const successMsg = document.getElementById('successMsg');
+    const errorMsg = document.getElementById('errorMsg');
+
+    // ✅ Persistent session check
+    (async () => {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) {
+        // Already logged in → go to dashboard
+        window.location.href = "dashboard.html";
+      }
+    })();
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      successMsg.style.display = 'none';
+      errorMsg.style.display = 'none';
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+        if (error) {
+          errorMsg.textContent = '❌ Error: ' + error.message;
+          errorMsg.style.display = 'block';
+          return;
+        }
+
+        successMsg.textContent = '✅ Login successful! Redirecting...';
+        successMsg.style.display = 'block';
+
+        setTimeout(() => {
+          window.location.href = "dashboard.html";
+        }, 2000);
+      } catch (err) {
+        errorMsg.textContent = '⚠️ Something went wrong: ' + err.message;
+        errorMsg.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

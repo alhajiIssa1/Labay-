@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign Up | EarnersPay</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f7f7f7;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .signup-box {
+      background-color: white;
+      padding: 30px 25px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      width: 90%;
+      max-width: 400px;
+      text-align: center;
+    }
+    h2 { margin-bottom: 20px; color: #ffcc66; }
+    input {
+      width: 100%; padding: 10px; margin-bottom: 15px;
+      border: 1px solid #ccc; border-radius: 5px; font-size: 15px;
+    }
+    button {
+      width: 100%; padding: 10px; background-color: #ffcc66;
+      color: green; font-size: 16px; font-weight: bold;
+      border: none; border-radius: 5px; cursor: pointer;
+    }
+    button:hover { background-color: #084dbd; }
+    .message { margin-top: 15px; font-weight: bold; display: none; }
+    .message.success { color: green; }
+    .message.error { color: red; }
+
+    .back-link {
+      display: inline-block; margin-bottom: 15px; padding: 15px 40px;
+      background-color: #004d26; color: #ffcc66; text-decoration: none;
+      border-radius: 5px; font-weight: bold; font-size: 14px;
+      transition: background-color 0.3s ease;
+    }
+    .back-link:hover { background-color: #006633; }
+  </style>
+</head>
+<body>
+  <div class="signup-box">
+    <a href="homepage.html" class="back-link">⬅ 🏠 Go Back Home</a>
+    <h2>Create Your Account</h2>
+    <form id="signupForm">
+      <input type="text" id="fullname" placeholder="Full Name" required />
+      <input type="tel" id="phone" placeholder="Phone Number" required />
+      <input type="email" id="email" placeholder="Email" required />
+      <input type="password" id="password" placeholder="Password" required minlength="6" />
+      <button type="submit">Sign Up</button>
+    </form>
+    <div class="message success" id="successMsg"></div>
+    <div class="message error" id="errorMsg"></div>
+  </div>
+
+  <!-- Supabase CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    // Supabase details
+    const SUPABASE_URL = "https://jhampjmcaqunvpzcberm.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpoYW1wam1jYXF1bnZwemNiZXJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY4MjM2MTIsImV4cCI6MjA3MjM5OTYxMn0.onGUpVdpDiVo9BIDlK3FHeIXfTTzL2AlKODp0qUXAq0";
+
+    const { createClient } = supabase;
+    const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const signupForm = document.getElementById('signupForm');
+    const successMsg = document.getElementById('successMsg');
+    const errorMsg = document.getElementById('errorMsg');
+
+    signupForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      successMsg.style.display = 'none';
+      errorMsg.style.display = 'none';
+
+      const fullName = document.getElementById('fullname').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      try {
+        // 1️⃣ Sign up with Supabase Auth
+        const { data, error } = await supabaseClient.auth.signUp({
+          email,
+          password,
+          options: { data: { name: fullName, phone } } // ✅ store in user_metadata
+        });
+
+        if (error) throw error;
+
+        // 2️⃣ Add user info into "users" table
+        const { error: dbError } = await supabaseClient.from("users").insert([
+          {
+            id: data.user.id,
+            name: fullName, // ✅ changed from full_name
+            phone: phone,
+            email: email,
+            created_at: new Date().toISOString()
+          }
+        ]);
+
+        if (dbError) throw dbError;
+
+        successMsg.textContent = "✅ Account created successfully! Redirecting...";
+        successMsg.style.display = "block";
+
+        setTimeout(() => {
+          window.location.href = "dashboard.html";
+        }, 3000);
+
+      } catch (err) {
+        errorMsg.textContent = "❌ Error: " + err.message;
+        errorMsg.style.display = "block";
+      }
+    });
+  </script>
+</body>
+</html>

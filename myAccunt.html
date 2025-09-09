@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>My Account | EarnersPay</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background-color: #f7f7f7; color: #333; }
+    nav { background-color: #0c63e4; padding: 15px 20px; }
+    nav a { color: white; text-decoration: none; margin-right: 20px; font-weight: bold; font-size: 16px; }
+    nav a:hover { text-decoration: underline; }
+    .container { max-width: 800px; margin: 30px auto; padding: 20px; background-color: white; border-radius: 10px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1); }
+    h1 { text-align: center; color: #0c63e4; margin-bottom: 30px; }
+    .user-info p { margin: 10px 0; font-size: 16px; }
+    .user-info strong { color: #333; }
+    .change-password { margin-top: 30px; border-top: 1px solid #ddd; padding-top: 25px; }
+    .change-password label { display: block; margin-bottom: 8px; font-weight: bold; }
+    .change-password input { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 5px; }
+    .change-password button { padding: 10px 20px; background-color: #0c63e4; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    .change-password button:hover { background-color: #084dbd; }
+    .confirmation-message { margin-top: 20px; padding: 12px; background-color: #e0f7e9; color: #187644; border: 1px solid #b3eac3; border-radius: 5px; display: none; }
+    .error-message { margin-top: 20px; padding: 12px; background-color: #fbeaea; color: #b22222; border: 1px solid #f5c6cb; border-radius: 5px; display: none; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="dashboard.html">Home</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+    <a href="my-account.html">My Account</a>
+  </nav>
+
+  <div class="container">
+    <h1>My Account</h1>
+
+    <div class="user-info" id="userInfo">
+      <p><strong>Full Name:</strong> <span id="userName">Loading...</span></p>
+      <p><strong>Email:</strong> <span id="userEmail">Loading...</span></p>
+      <p><strong>Phone Number:</strong> <span id="userPhone">Loading...</span></p>
+    </div>
+
+    <div class="change-password">
+      <h2>Change Password</h2>
+      <form id="passwordForm">
+        <label for="new-password">Enter New Password</label>
+        <input type="password" id="new-password" minlength="6" required placeholder="At least 6 characters" />
+        <button type="submit">Submit New Password</button>
+      </form>
+
+      <div class="confirmation-message" id="confirmationMsg">
+        ✅ Your password has been successfully changed!
+      </div>
+      <div class="error-message" id="errorMsg"></div>
+    </div>
+  </div>
+
+  <!-- Supabase client -->
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://jhampjmcaqunvpzcberm.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpoYW1wam1jYXF1bnZwemNiZXJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY4MjM2MTIsImV4cCI6MjA3MjM5OTYxMn0.onGUpVdpDiVo9BIDlK3FHeIXfTTzL2AlKODp0qUXAq0";
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const userNameEl = document.getElementById("userName");
+    const userEmailEl = document.getElementById("userEmail");
+    const userPhoneEl = document.getElementById("userPhone");
+    const form = document.getElementById("passwordForm");
+    const confirmationMsg = document.getElementById("confirmationMsg");
+    const errorMsg = document.getElementById("errorMsg");
+    const newPasswordInput = document.getElementById("new-password");
+
+    // Load user info
+    async function loadUser() {
+      const { data, error } = await supabase.auth.getUser();
+      const user = data?.user;
+      if (error || !user) {
+        alert("You must be logged in to access this page.");
+        window.location.href = "login.html";
+        return;
+      }
+
+      userNameEl.textContent = user.user_metadata?.full_name || "Not set";
+      userEmailEl.textContent = user.email || "Not set";
+      userPhoneEl.textContent = user.user_metadata?.phone || "Not set";
+    }
+
+    // Change password
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      confirmationMsg.style.display = "none";
+      errorMsg.style.display = "none";
+
+      const newPassword = newPasswordInput.value.trim();
+      if (newPassword.length < 6) {
+        errorMsg.textContent = "Password must be at least 6 characters.";
+        errorMsg.style.display = "block";
+        return;
+      }
+
+      if (!confirm("Are you sure you want to change your password?")) return;
+
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        errorMsg.textContent = error.message;
+        errorMsg.style.display = "block";
+      } else {
+        confirmationMsg.style.display = "block";
+        form.reset();
+      }
+    });
+
+    loadUser();
+  </script>
+
+</body>
+</html>
